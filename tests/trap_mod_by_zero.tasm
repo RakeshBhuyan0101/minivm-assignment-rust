@@ -1,0 +1,6 @@
+; Trap Test 4: Modulo by Zero
+; MOD with divisor 0 should trap
+PUSH 5
+PUSH 0
+MOD
+HALT

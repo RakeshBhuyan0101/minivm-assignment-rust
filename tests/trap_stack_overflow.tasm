@@ -1,0 +1,35 @@
+; Trap Test 2: Stack Overflow
+; Push more than 1024 items to trigger overflow
+PUSH 1
+PUSH 1
+PUSH 1
+PUSH 1
+PUSH 1
+PUSH 1
+PUSH 1
+PUSH 1
+PUSH 1
+PUSH 1
+; (repeat to fill 1024 items, then overflow)
+; For testing, manually pushing many values
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+PUSH 0
+HALT

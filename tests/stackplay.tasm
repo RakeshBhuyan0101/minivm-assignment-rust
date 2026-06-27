@@ -1,0 +1,11 @@
+; Acceptance Test 4: a^2 + b^2 for a=12, b=35 = 1369
+; Each input pushed exactly once (forces DUP/SWAP/slots)
+PUSH 12
+DUP
+MUL
+PUSH 35
+DUP
+MUL
+ADD
+PRINT
+HALT

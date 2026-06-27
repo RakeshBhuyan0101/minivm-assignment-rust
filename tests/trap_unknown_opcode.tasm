@@ -1,0 +1,5 @@
+; Trap Test 5: Unknown Opcode
+; This will be created as bytecode manually to test unknown opcode
+; For now, we test with an invalid mnemonic in assembly
+INVALIDOP
+HALT

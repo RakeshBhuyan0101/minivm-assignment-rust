@@ -1,0 +1,32 @@
+; Acceptance Test 5: Print digits of 9274 on four lines using DIV/MOD
+; Digits in order: 2, 7, 4, 9
+
+; Extract digit at position 100s place: (9274 % 1000) / 100 = 2
+PUSH 9274
+PUSH 1000
+MOD
+PUSH 100
+DIV
+PRINT
+
+; Extract digit at position 10s place: (9274 % 100) / 10 = 7
+PUSH 9274
+PUSH 100
+MOD
+PUSH 10
+DIV
+PRINT
+
+; Extract digit at position 1s place: 9274 % 10 = 4
+PUSH 9274
+PUSH 10
+MOD
+PRINT
+
+; Extract digit at position 1000s place: 9274 / 1000 = 9
+PUSH 9274
+PUSH 1000
+DIV
+PRINT
+
+HALT

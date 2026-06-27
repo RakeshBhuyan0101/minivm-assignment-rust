@@ -1,0 +1,4 @@
+; Trap Test 1: Stack Underflow
+; POP on empty stack should trap
+POP
+HALT

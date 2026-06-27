@@ -1,0 +1,6 @@
+; Trap Test 3: Division by Zero
+; DIV with divisor 0 should trap
+PUSH 5
+PUSH 0
+DIV
+HALT
