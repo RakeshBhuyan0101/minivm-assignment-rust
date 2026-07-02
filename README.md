@@ -290,7 +290,122 @@ Byte Offset | Field | Size | Value |
 | 9+ | Bytecode | variable | Encoded instructions |
 ```
 
+## Testing
+
+### Running All Tests
+
+```bash
+cargo test
+```
+
+This runs all **41 unit tests** across the ISA and VM modules.
+
+### Running Specific Test Modules
+
+```bash
+# Run only ISA encode/decode tests
+cargo test isa::tests
+
+# Run only VM execution tests
+cargo test vm::tests
+```
+
+### Running a Single Test
+
+```bash
+cargo test test_arith_acceptance
+cargo test test_division_by_zero
+```
+
+### Test Coverage
+
+#### ISA Tests (12 tests in `src/isa.rs`)
+
+| Test | What it verifies |
+|------|-----------------|
+| `test_encode_decode_push` | PUSH round-trip (0, -1, 42, i64::MAX, i64::MIN) |
+| `test_encode_decode_simple_ops` | All 11 single-byte ops round-trip |
+| `test_encode_decode_load_store` | LOAD/STORE with slot 0, 127, 255 |
+| `test_push_encoding_size` | PUSH = 9 bytes (1 opcode + 8 i64) |
+| `test_load_store_encoding_size` | LOAD/STORE = 2 bytes |
+| `test_simple_op_encoding_size` | Simple ops = 1 byte |
+| `test_decode_empty_bytes` | Error on empty input |
+| `test_decode_unknown_opcode` | Error on invalid opcode byte |
+| `test_decode_truncated_push` | Error when PUSH has insufficient bytes |
+| `test_decode_truncated_load` | Error when LOAD missing slot byte |
+| `test_decode_truncated_store` | Error when STORE missing slot byte |
+| `test_opcode_bytes` | All 14 opcodes match ISA spec byte values |
+
+#### VM Tests (29 tests in `src/vm.rs`)
+
+| Category | Tests | What they verify |
+|----------|-------|-----------------|
+| **Arithmetic** | `test_push`, `test_push_negative`, `test_add`, `test_sub`, `test_mul`, `test_div`, `test_mod`, `test_neg`, `test_neg_negative` | All arithmetic operations |
+| **Stack Ops** | `test_pop`, `test_dup`, `test_swap` | Stack manipulation |
+| **Memory** | `test_store_and_load`, `test_multiple_slots` | Global slot read/write |
+| **Acceptance** | `test_arith_acceptance`, `test_horner_acceptance`, `test_celsius_to_fahrenheit`, `test_pythagorean_dup_swap` | Full program correctness |
+| **Error Traps** | `test_stack_underflow_pop`, `test_stack_underflow_add`, `test_stack_underflow_dup`, `test_division_by_zero`, `test_modulo_by_zero`, `test_stack_overflow` | All 5 trap classes |
+| **VM State** | `test_halt_stops_execution`, `test_reset`, `test_step_mode`, `test_current_instruction`, `test_empty_program` | Halt, reset, stepping, edge cases |
+
+### Manual Testing with Assembly Files
+
+Test programs are in the `tests/` directory. Run them end-to-end:
+
+```bash
+# 1. Assemble a test program
+cargo run -- asm tests/arith.tasm -o /tmp/arith.tbc
+
+# 2. Run it
+cargo run -- run /tmp/arith.tbc
+
+# 3. Run with trace mode (see each instruction + stack state)
+cargo run -- run /tmp/arith.tbc --trace
+
+# 4. Disassemble to verify round-trip
+cargo run -- dis /tmp/arith.tbc
+```
+
+#### Acceptance Test Programs
+
+| File | Expression | Expected Output |
+|------|-----------|----------------|
+| `tests/arith.tasm` | `(7 + 3) * (9 - 4) / 5` | `10` |
+| `tests/horner.tasm` | `3x³ + 2x² + 5x + 7` at x=11 | `4297` |
+| `tests/celsius.tasm` | `(100 × 9 ÷ 5) + 32` | `212` |
+| `tests/stackplay.tasm` | `12² + 35²` | `1369` |
+| `tests/digits.tasm` | Extract digits of 9274 | `2 7 4 9` |
+
+#### Trap Test Programs
+
+| File | Trap Class | Expected Behavior |
+|------|-----------|-------------------|
+| `tests/trap_stack_underflow.tasm` | Stack Underflow | Error on POP with empty stack |
+| `tests/trap_stack_overflow.tasm` | Stack Overflow | Error when pushing >1024 items |
+| `tests/trap_div_by_zero.tasm` | Division by Zero | Error on DIV by 0 |
+| `tests/trap_mod_by_zero.tasm` | Modulo by Zero | Error on MOD by 0 |
+| `tests/trap_unknown_opcode.tasm` | Unknown Opcode | Error on invalid instruction |
+
+### Round-Trip Verification
+
+Verify asm → dis → asm produces identical bytecode:
+
+```bash
+# Assemble
+cargo run -- asm tests/arith.tasm -o /tmp/arith.tbc
+
+# Disassemble
+cargo run -- dis /tmp/arith.tbc -o /tmp/arith_roundtrip.tasm
+
+# Re-assemble
+cargo run -- asm /tmp/arith_roundtrip.tasm -o /tmp/arith_roundtrip.tbc
+
+# Compare (should produce no output = identical)
+diff /tmp/arith.tbc /tmp/arith_roundtrip.tbc
+```
+
 ## Test Results
+
+✅ **41 unit tests pass** (12 ISA + 29 VM)
 
 ✅ **All 5 acceptance tests pass**
 - arith.tasm → 10

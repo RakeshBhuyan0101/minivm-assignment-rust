@@ -99,3 +99,116 @@ impl Op {
 
 pub const MAGIC: [u8; 4] = [0x4D, 0x56, 0x4D, 0x00]; // "MVM\0"
 pub const VERSION: u8 = 0x01;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Helper: encode then decode, verify round-trip
+    fn round_trip(op: Op) {
+        let bytes = op.encode();
+        let (decoded, consumed) = Op::decode(&bytes).unwrap();
+        assert_eq!(consumed, bytes.len());
+        // Compare via re-encoding since Op doesn't derive PartialEq
+        assert_eq!(decoded.encode(), bytes);
+    }
+
+    #[test]
+    fn test_encode_decode_push() {
+        round_trip(Op::Push(42));
+        round_trip(Op::Push(-1));
+        round_trip(Op::Push(0));
+        round_trip(Op::Push(i64::MAX));
+        round_trip(Op::Push(i64::MIN));
+    }
+
+    #[test]
+    fn test_encode_decode_simple_ops() {
+        round_trip(Op::Pop);
+        round_trip(Op::Dup);
+        round_trip(Op::Swap);
+        round_trip(Op::Add);
+        round_trip(Op::Sub);
+        round_trip(Op::Mul);
+        round_trip(Op::Div);
+        round_trip(Op::Mod);
+        round_trip(Op::Neg);
+        round_trip(Op::Print);
+        round_trip(Op::Halt);
+    }
+
+    #[test]
+    fn test_encode_decode_load_store() {
+        round_trip(Op::Load(0));
+        round_trip(Op::Load(255));
+        round_trip(Op::Store(0));
+        round_trip(Op::Store(127));
+    }
+
+    #[test]
+    fn test_push_encoding_size() {
+        // PUSH = 1 byte opcode + 8 bytes i64 = 9 bytes
+        assert_eq!(Op::Push(0).encode().len(), 9);
+    }
+
+    #[test]
+    fn test_load_store_encoding_size() {
+        // LOAD/STORE = 1 byte opcode + 1 byte slot = 2 bytes
+        assert_eq!(Op::Load(0).encode().len(), 2);
+        assert_eq!(Op::Store(0).encode().len(), 2);
+    }
+
+    #[test]
+    fn test_simple_op_encoding_size() {
+        // Simple ops = 1 byte
+        assert_eq!(Op::Add.encode().len(), 1);
+        assert_eq!(Op::Halt.encode().len(), 1);
+    }
+
+    #[test]
+    fn test_decode_empty_bytes() {
+        assert!(Op::decode(&[]).is_err());
+    }
+
+    #[test]
+    fn test_decode_unknown_opcode() {
+        assert!(Op::decode(&[0xAA]).is_err());
+    }
+
+    #[test]
+    fn test_decode_truncated_push() {
+        // PUSH opcode without enough bytes for i64
+        assert!(Op::decode(&[0x01, 0x00]).is_err());
+    }
+
+    #[test]
+    fn test_decode_truncated_load() {
+        // LOAD opcode without slot byte
+        assert!(Op::decode(&[0x40]).is_err());
+    }
+
+    #[test]
+    fn test_decode_truncated_store() {
+        // STORE opcode without slot byte
+        assert!(Op::decode(&[0x41]).is_err());
+    }
+
+    #[test]
+    fn test_opcode_bytes() {
+        // Verify exact opcode byte values match the ISA spec
+        assert_eq!(Op::Push(0).encode()[0], 0x01);
+        assert_eq!(Op::Pop.encode()[0], 0x02);
+        assert_eq!(Op::Dup.encode()[0], 0x03);
+        assert_eq!(Op::Swap.encode()[0], 0x04);
+        assert_eq!(Op::Add.encode()[0], 0x10);
+        assert_eq!(Op::Sub.encode()[0], 0x11);
+        assert_eq!(Op::Mul.encode()[0], 0x12);
+        assert_eq!(Op::Div.encode()[0], 0x13);
+        assert_eq!(Op::Mod.encode()[0], 0x14);
+        assert_eq!(Op::Neg.encode()[0], 0x15);
+        assert_eq!(Op::Load(0).encode()[0], 0x40);
+        assert_eq!(Op::Store(0).encode()[0], 0x41);
+        assert_eq!(Op::Print.encode()[0], 0x60);
+        assert_eq!(Op::Halt.encode()[0], 0xFF);
+    }
+}
